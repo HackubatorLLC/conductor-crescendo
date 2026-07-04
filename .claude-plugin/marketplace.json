@@ -1,0 +1,13 @@
+{
+  "name": "crescendo-marketplace",
+  "owner": {
+    "name": "Ali Sabzevari"
+  },
+  "plugins": [
+    {
+      "name": "conductor-crescendo",
+      "source": "./",
+      "description": "Spec-driven, multi-agent orchestration for Claude: Conductor workflow + Crescendo parallel-worktree coordinator, Scribe, and adversarial QA."
+    }
+  ]
+}
