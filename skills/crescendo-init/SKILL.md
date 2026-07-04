@@ -7,9 +7,9 @@ _upstream_version: 1.0.0
 
 # Crescendo Project Initialization Skill
 
-This skill is designed to help novice and experienced users easily spin up a new orchestration-ready repository based on the `{ORG_NAME}/crescendo-agent-template-claude`.
+This skill is designed to help novice and experienced users easily spin up a new orchestration-ready repository based on the `HackubatorLLC/crescendo-agent-template-claude` template.
 
-> **Note:** The default template repository is `crescendo-agent-template-claude`. If you need a different template, the user can specify it.
+> **Note:** The default GitHub organization is `HackubatorLLC` and the default template repository is `crescendo-agent-template-claude`. If you need a different org or template, the user can specify it.
 
 When the user asks to initialize a crescendo project or create a new crescendo setup, follow these steps **exactly and in order**:
 
@@ -17,11 +17,10 @@ When the user asks to initialize a crescendo project or create a new crescendo s
 
 ## 0. Resolve GitHub Organization
 
-Before proceeding, you MUST determine the user's GitHub organization name:
-1. Check if the user has already provided a GitHub org name in their prompt.
-2. If not, check for an `ORG_NAME` variable in the project's environment or configuration files.
-3. If still not found, **ask the user**: "What is your GitHub organization name? (e.g., `my-org`)"
-4. Store this as `{ORG_NAME}` and use it throughout the remaining steps.
+Determine the GitHub organization to use:
+1. If the user specified a GitHub org in their prompt, use that.
+2. Otherwise, **default to `HackubatorLLC`** (the org that hosts the `crescendo-agent-template-claude` template).
+3. Store this as `{ORG_NAME}` and use it throughout the remaining steps.
 
 ---
 

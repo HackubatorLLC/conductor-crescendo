@@ -14,5 +14,6 @@
     "worktrees",
     "code-review"
   ],
-  "mcpServers": "./.mcp.json"
+  "mcpServers": "./.mcp.json",
+  "license": "Apache-2.0"
 }
