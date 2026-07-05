@@ -48,7 +48,17 @@ Works in the Claude desktop app, the Claude for VS Code extension, and the
 
 | Server | Use |
 |--------|-----|
-| `github` | GitHub Issues human-in-the-loop and PRs (token via environment variable) |
+| `github` | **Optional.** Extra GitHub API tools for Maestro. Not load-bearing — see note below. |
+
+> **How Crescendo actually talks to GitHub.** The engine's GitHub work — GHI
+> human-in-the-loop (`poll_ghi_questions.py`, `inject-ghi`), integration pushes, and
+> `gh pr create` — runs through the **`gh` CLI**, not this MCP. Authenticate `gh` via
+> a project-local `GH_TOKEN` in `.env` (see the template's setup); that isolates
+> Crescendo's GitHub identity from any other account you use in parallel. The bundled
+> `github` MCP is a convenience only, and note that env-var expansion in a plugin's
+> `.mcp.json` is currently affected by a known Claude Code bug
+> ([#9427](https://github.com/anthropics/claude-code/issues/9427)), so it may not pick
+> up the token — you don't need it for Crescendo to work.
 
 ---
 
@@ -71,12 +81,24 @@ plugins UI (or use the commands above in an embedded terminal).
 
 ---
 
-## Configuration
+## Configuration — GitHub identity
 
-The `github` MCP server reads a token from the environment — **never hardcode it**:
-```bash
-export GITHUB_PERSONAL_ACCESS_TOKEN=<a fresh, least-privilege token>
-```
+Crescendo authenticates to GitHub as a **project-local identity** that stays isolated
+from any other GitHub account you're logged into elsewhere. `conductor-setup` prompts
+for a token and wires this up for you; the mechanism:
+
+- A Personal Access Token is stored as `GH_TOKEN` in the project's git-ignored `.env`.
+  `gh` honors `GH_TOKEN` and it **takes precedence over `gh auth login` without
+  modifying it** — so your other account keeps working in parallel, untouched.
+- `just` targets auto-load `.env`, and the `gh`-based bin scripts load it themselves,
+  so the token reaches `gh` in any host (desktop app, VS Code, CLI) — no per-session
+  `export` to remember.
+- `git push` uses a **repo-local** credential helper
+  (`git config --local credential."https://github.com".helper "!gh auth git-credential"`),
+  so pushes authenticate as the same identity without touching global git config.
+
+Never run `gh auth login` for a Crescendo project — it changes the machine-global
+account. Verify the active identity any time with `just gh-whoami`.
 
 ---
 

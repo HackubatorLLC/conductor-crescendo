@@ -375,7 +375,37 @@ PLAN MODE PROTOCOL: This setup process runs entirely within Plan Mode. While in 
 4.  **Action:** Update `conductor/workflow.md` based on all user answers from both steps.
 
 
-### 2.6 Finalization
+### 2.6 GitHub Identity Setup (Interactive)
+
+**PROTOCOL: Configure a dedicated GitHub identity for this project so Crescendo's GitHub actions (GHI human-in-the-loop, `gh pr create`, and integration pushes) run as a chosen account WITHOUT disturbing any other GitHub account the user is logged into elsewhere. NEVER run `gh auth login` — that changes the machine-global active account and would affect the user's other work.**
+
+1.  **Explain and ask.** Tell the user: *"Crescendo can run its GitHub actions as a dedicated account (a bot or a specific user) that is fully isolated from any other `gh` login you use in parallel. This uses a project-local `GH_TOKEN` in `.env` — it never touches your global `gh auth login`."* Then use the AskUserQuestion tool:
+    - **header:** "GitHub identity"
+    - **question:** "How should Crescendo authenticate to GitHub for this project?"
+    - **type:** "choice"
+    - **options:**
+        - Label: "Dedicated token", Description: "I'll provide a Personal Access Token for a specific account — isolated from my other gh logins (recommended)."
+        - Label: "Use ambient gh", Description: "Use whatever account `gh` is currently logged into on this machine."
+
+2.  **If "Use ambient gh":** Skip token setup. Note in the summary that GitHub actions will use the machine's active `gh` account, and proceed to Finalization.
+
+3.  **If "Dedicated token":**
+    a. **Obtain the token.** Ask the user to paste a GitHub Personal Access Token for the account Crescendo should act as. Recommend a **fine-grained PAT** scoped to this project's repo with **Contents: Read/Write, Issues: Read/Write, Pull requests: Read/Write** (add **Workflows: Read/Write** only if agents will edit `.github/workflows/`). **Do NOT echo the token back in your output or the chat.**
+    b. **Write it to `.env`.** Using the Write/Edit tool, create or update `.env` at the **project root** (not under `conductor/`) and set:
+        ```
+        GH_TOKEN=<the token the user provided>
+        ```
+        Preserve any existing `.env` lines. Confirm `.env` is listed in `.gitignore` (it is in this template) so the token is never committed. Do NOT print the token value in your confirmation — say "Wrote GH_TOKEN to .env (git-ignored)."
+    c. **Scope git to this identity, per-repo only.** Run:
+        ```bash
+        git config --local credential."https://github.com".helper "!gh auth git-credential"
+        ```
+        This makes `git push` in THIS repository authenticate via the `GH_TOKEN` identity, without modifying global git config or any other account.
+    d. **Verify.** Run `just gh-whoami` (it reads `GH_TOKEN` from `.env`) and confirm it prints the expected account login. If it prints the wrong account or errors, re-check the token value and that `.env` is at the project root.
+    e. **Reminder for the run:** the token stays at the **main checkout only** — `init_worktree.py` strips `GH_TOKEN` from worktree copies, so subagents cannot act on GitHub. Only the Coordinator (main checkout) pushes and opens PRs.
+
+
+### 2.7 Finalization
 1.  **Generate Index File:**
     -   Create `conductor/index.md` with the following content:
         ```markdown
@@ -493,42 +523,4 @@ PLAN MODE PROTOCOL: This setup process runs entirely within Plan Mode. While in 
     b. **Generate Track-Specific Spec & Plan:**
         i. Automatically generate a detailed `spec.md` for this track.
         ii. Automatically generate a `plan.md` for this track.
-            - **CRITICAL:** The structure of the tasks must adhere to the principles outlined in the workflow file at `conductor/workflow.md`. For example, if the workflow specificies Test-Driven Development, each feature task must be broken down into a "Write Tests" sub-task followed by an "Implement Feature" sub-task.
-            - **CRITICAL:** Include status markers `[ ]` for **EVERY** task and sub-task. The format must be:
-                - Parent Task: `- [ ] Task: ...`
-                - Sub-task: `    - [ ] ...`
-            - **CRITICAL: Inject Phase Completion Tasks.** You MUST read the `conductor/workflow.md` file to determine if a "Phase Completion Verification and Checkpointing Protocol" is defined. If this protocol exists, then for each **Phase** that you generate in `plan.md`, you MUST append a final meta-task to that phase. The format for this meta-task is: `- [ ] Task: Conductor - User Manual Verification '<Phase Name>' (Protocol in workflow.md)`. You MUST replace `<Phase Name>` with the actual name of the phase.
-    c. **Create Track Artifacts:**
-        i. **Generate and Store Track ID:** Create a unique Track ID from the track description using format `shortname_YYYYMMDD` and store it. You MUST use this exact same ID for all subsequent steps for this track.
-        ii. **Create Single Directory:** Resolve the **Tracks Directory** via the **Universal File Resolution Protocol** and create a single new directory: `<Tracks Directory>/<track_id>/`.
-        iii. **Create `metadata.json`:** In the new directory, create a `metadata.json` file with the correct structure and content, using the stored Track ID. An example is:
-            - ```json
-            {
-            "track_id": "<track_id>",
-            "type": "feature", // or "bug"
-            "status": "new", // or in_progress, completed, cancelled
-            "created_at": "YYYY-MM-DDTHH:MM:SSZ",
-            "updated_at": "YYYY-MM-DDTHH:MM:SSZ",
-            "description": "<Initial user description>"
-            }
-            ```
-        Populate fields with actual values. Use the current timestamp.
-        iv. **Write Spec and Plan Files:** In the exact same directory, write the generated `spec.md` and `plan.md` files.
-        v.  **Write Index File:** In the exact same directory, write `index.md` with content:
-            ```markdown
-            # Track <track_id> Context
-
-            - [Specification](./spec.md)
-            - [Implementation Plan](./plan.md)
-            - [Metadata](./metadata.json)
-            ```
-            *(If you arrived here directly from the Audit because you are patching a missing index, write this file using the existing folder's track_id and then proceed to step d.)*
-
-    d. **Exit Plan Mode:** Call the exit Plan Mode tool with the path: `<Tracks Directory>/<track_id>/index.md`.
-
-    e. **Announce Progress:** Announce that the track for "<Track Description>" has been created.
-
-### 3.4 Final Announcement
-1.  **Announce Completion:** After the track has been created, announce that the project setup and initial track generation are complete.
-2.  **Save Conductor Files:** Add and commit all files with the commit message `conductor(setup): Add conductor setup files`.
-3.  **Next Steps:** Inform the user that they can now begin work by running `/conductor:implement`.
+            - **CRITICAL:** The structure of the tasks must adhere to the principles outlined in the workflow file at `conductor/workflow.md`. For example, if the workflow specificies Test-Driven Development, each feature task must be broken down into a "Write Tests" su
