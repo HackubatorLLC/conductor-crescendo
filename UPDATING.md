@@ -1,84 +1,100 @@
-# Updating Crescendo everywhere
+# Installing & updating Crescendo everywhere
 
-## The mental model (read once)
-
-There is **one source of truth**: the GitHub repos under `HackubatorLLC`
-(`conductor-crescendo`, `gcp-data-engineering`, `crescendo-agent-template-claude`).
-
-**Three Claude surfaces** consume it through **two config stores**:
-
-| Surface | Config store | Notes |
-|---|---|---|
-| `claude` CLI | `~/.claude/` | shared with VS Code |
-| VS Code extension | `~/.claude/` | **same store as the CLI** — one refresh covers both |
-| Desktop app | its own store | separate; refresh in its Plugins panel |
-
-All three are now **marketplace-backed** (pointed at the GitHub repos), so updating
-everywhere is: **push once → refresh each store.** No more bundle files.
+Every command below is complete and paste-as-is. None depend on your current
+folder. Run them in any terminal (PowerShell, etc.).
 
 ---
 
-## The update workflow
+## Mental model (read once)
 
-### Step 1 — change + version bump + push  (do this in the repo)
+- **One source of truth:** the GitHub repos under `HackubatorLLC`.
+- **Three surfaces:** the `claude` CLI, the VS Code extension, the desktop app.
+  - The **CLI and VS Code share one config** (`~/.claude`) — install/update once, both get it.
+  - The **desktop app is separate** — do it in its Plugins panel.
+- Each plugin repo is **its own marketplace**, so you register/refresh each one by name.
 
-1. Make your edits.
-2. **Bump the version** in `.claude-plugin/plugin.json` (e.g. `0.1.0` → `0.1.1`).
-   *This is what makes the surfaces detect an update.* Skipping it can make
-   `plugin update` think nothing changed.
-3. Commit and push:
-   ```
-   git add -A
-   git commit -m "…"
-   git push
-   ```
+| Plugin (repo) | Marketplace name |
+|---|---|
+| `conductor-crescendo` | `crescendo-marketplace` |
+| `gcp-data-engineering` | `gcp-data-engineering-marketplace` |
 
-### Step 2 — refresh the CLI + VS Code  (one step, covers both)
+> Rule of thumb: if a command says **"marketplace not found"** or **"plugin not
+> found"**, that surface hasn't installed it yet — use the **Install** commands,
+> not the **Update** commands.
 
-```powershell
+---
+
+## A. First-time install
+
+### CLI + VS Code (covers both)
+
+conductor-crescendo:
+```
+claude plugin marketplace add HackubatorLLC/conductor-crescendo
+claude plugin install conductor-crescendo@crescendo-marketplace
+```
+
+gcp-data-engineering:
+```
+claude plugin marketplace add HackubatorLLC/gcp-data-engineering
+claude plugin install gcp-data-engineering@gcp-data-engineering-marketplace
+```
+
+Then reload VS Code (Command Palette → **Reload Window**). Confirm with:
+```
+claude plugin list
+```
+
+### Desktop app
+
+Open **Settings → Plugins → `Add ▾` → Add marketplace**, paste the repo, confirm,
+then install the plugin it surfaces:
+- `HackubatorLLC/conductor-crescendo`
+- `HackubatorLLC/gcp-data-engineering`
+
+---
+
+## B. Update after you push a new version
+
+### Step 1 — in the repo (once per change)
+
+Bump `version` in `.claude-plugin/plugin.json` (e.g. `0.1.1` → `0.1.2`) — this is
+what makes the surfaces detect an update — then:
+```
+git add -A
+git commit -m "your message"
+git push
+```
+
+### Step 2 — CLI + VS Code (covers both)
+
+conductor-crescendo:
+```
 claude plugin marketplace update crescendo-marketplace
-claude plugin update conductor-crescendo
+claude plugin update conductor-crescendo@crescendo-marketplace
 ```
-For the GCP plugin:
-```powershell
+
+gcp-data-engineering:
+```
 claude plugin marketplace update gcp-data-engineering-marketplace
-claude plugin update gcp-data-engineering
+claude plugin update gcp-data-engineering@gcp-data-engineering-marketplace
 ```
-Then in VS Code: Command Palette (Ctrl+Shift+P) → **Reload Window** to pick it up.
 
-> Always-works fallback (ignores version numbers): uninstall then reinstall, e.g.
-> `claude plugin uninstall conductor-crescendo` then
-> `claude plugin install conductor-crescendo@crescendo-marketplace`.
+Each block is **two separate commands**: line 1 re-fetches the marketplace catalog
+from GitHub; line 2 applies the new version to the installed plugin. Then restart
+Claude / reload the VS Code window. Confirm with `claude plugin list`.
 
-### Step 3 — refresh the desktop app
+> Guaranteed fallback (if `update` misbehaves) — reinstall pulls whatever the
+> refreshed marketplace has:
+> ```
+> claude plugin uninstall conductor-crescendo
+> claude plugin install conductor-crescendo@crescendo-marketplace
+> ```
+> (swap in `gcp-data-engineering` / `gcp-data-engineering-marketplace` for the other plugin.)
 
-Open **Settings → Plugins**. The marketplace you added re-pulls the latest when the
-panel loads. If a plugin shows an **Update** control, click it. If it looks stale,
-remove the plugin and re-add it from its marketplace (`Add ▾ → Add marketplace`).
+### Step 3 — desktop app
 
----
-
-## Marketplace names (needed for the commands above)
-
-| Plugin | Marketplace name | Add command (first time / re-add) |
-|---|---|---|
-| `conductor-crescendo` | `crescendo-marketplace` | `claude plugin marketplace add HackubatorLLC/conductor-crescendo` |
-| `gcp-data-engineering` | `gcp-data-engineering-marketplace` | `claude plugin marketplace add HackubatorLLC/gcp-data-engineering` |
+Open **Settings → Plugins**. The marketplace re-pulls the latest when the panel
+loads; if a plugin shows an **Update** control, click it.
 
 ---
-
-## The template repo is different
-
-`crescendo-agent-template-claude` is **not a plugin** — it's a scaffold cloned
-per project. "Updating" it just means new projects created from it (via
-`crescendo-init` or `gh repo create --template`) automatically get the latest.
-An existing project only needs the newest engine if you choose to `git pull` it in
-— which is rare.
-
----
-
-## TL;DR
-
-1. Edit → **bump `version` in plugin.json** → `git push`.
-2. CLI+VS Code: `claude plugin marketplace update <marketplace>` → `claude plugin update <plugin>` → Reload VS Code window.
-3. Desktop: open Settings → Plugins (it re-pulls) or click Update.

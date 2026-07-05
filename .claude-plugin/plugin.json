@@ -1,6 +1,6 @@
 {
   "name": "conductor-crescendo",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Spec-driven, multi-agent orchestration for Claude. Conductor workflow (setup, tracks, implement, review, revert, status) plus the Crescendo parallel-worktree coordinator (Maestro), Scribe, and adversarial QA. Ported from the Antigravity/Gemini Conductor extension.",
   "author": {
     "name": "Ali Sabzevari"
